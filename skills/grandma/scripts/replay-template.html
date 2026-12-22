@@ -57,7 +57,7 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?2*t*t:1-(2-2*t)*
 const gran=(m,c='')=>face(run.who||'grandma',m,c);
 const moodOf=(p,s)=>p<.35?2:(p<.7||s?.changed===false||s?.cmd==='squint')?1:0;
 const endMood={made_it:0,made_it_unknowingly:1,thinks_so:0,gave_up:2}[score.verdict];
-const did=s=>({tap:s.slipped?'taps, and misses':'taps',squint:run.who==='teen'?'stops and reads it':'leans in to read it',type:`types “${s.text}”`,enter:'presses Enter',scroll:`scrolls ${s.text}`,back:'goes back',wait:'waits',choose:`picks “${s.text}”`,ok:'presses OK',cancel:'presses Cancel',done:'is finished',giveup:'gives up'}[s.cmd])+(s.changed===false?'. Nothing happens.':'')+(s.stretch?' (a stretch)':'')+(s.baby?'. Then the baby cries'+(s.baby==='reloaded'?' and the page reloads.':'.'):'');
+const did=s=>({tap:s.slipped?'taps, and misses':'taps',drag:'presses and drags',squint:run.who==='teen'?'stops and reads it':'leans in to read it',type:`types “${s.text}”`,enter:'presses Enter',scroll:`scrolls ${s.text}`,back:'goes back',wait:'waits',choose:`picks “${s.text}”`,ok:'presses OK',cancel:'presses Cancel',done:'is finished',giveup:'gives up'}[s.cmd])+(s.changed===false?'. Nothing happens.':'')+(s.stretch?' (a stretch)':'')+(s.baby?'. Then the baby cries'+(s.baby==='reloaded'?' and the page reloads.':'.'):'');
 const phone=run.device==='phone',W=run.view.width,H=run.view.height,k=phone?600/H:800/W,dw=W*k,dh=H*k,dx=phone?150:44,dy=phone?84:116;
 Object.assign($('device').style,{left:dx+'px',top:dy+'px',width:dw+'px',height:dh+'px',borderRadius:phone?'32px':'12px'});
 const rx=phone?540:890,rw=1280-rx-(phone?120:44);

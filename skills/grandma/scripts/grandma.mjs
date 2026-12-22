@@ -20,7 +20,7 @@ const CACHE = path.join(os.homedir(), '.cache', 'grandma');
 const ROOT = path.resolve(process.env.GRANDMA_DIR || '.grandma');
 const currentFile = (who) => path.join(ROOT, `current-${who}.json`);
 
-export const COST = { tap: 3, type: 2, enter: 2, scroll: 2, squint: 4, back: 5, wait: 3, choose: 2, ok: 1, cancel: 1 };
+export const COST = { tap: 3, drag: 3, type: 2, enter: 2, scroll: 2, squint: 4, back: 5, wait: 3, choose: 2, ok: 1, cancel: 1 };
 export const NOTHING_HAPPENED = 7; // extra, on top of the action
 const MAX_STEPS = 45;
 const VERDICTS = ['made_it', 'made_it_unknowingly', 'thinks_so', 'gave_up'];
@@ -53,6 +53,7 @@ For whoever runs the test:
 For the visitor (every one needs --thinks "..."):
   look                           see the screen again
   tap <x> <y>                    choose "<option>"        ok | cancel  (pop-up boxes)
+  drag <x> <y> <x> <y> [...]     press, move through those points, let go
   type "<text>"                  enter                    back
   scroll <down|up>               squint <x> <y>           wait
   done                           giveup
@@ -185,13 +186,37 @@ async function serve(cfg) {
     await eyes.evaluate(() => document.images[0].decode());
     return eyes.screenshot();
   };
-  const changedPixels = (a, b) => eyes.evaluate(async ([a, b]) => {
+  // Tickers, carousels and spinners move without her. Whatever was already moving before she acted doesn't count as an answer.
+  // Neither does a highlight: hover first, then only what the press itself adds counts, or what hovering opened elsewhere.
+  const watchFor = async (at) => {
+    let rest, own;
+    if (at) {
+      rest = await page.screenshot({ scale: 'css' });
+      own = await page.evaluate(([x, y]) => { let e = document.elementFromPoint(x, y), r = [x, y, x, y]; const area = innerWidth * innerHeight;
+        for (; e; e = e.parentElement) { const b = e.getBoundingClientRect(); if (b.width * b.height > area * 0.5) break; r = [Math.min(r[0], b.left), Math.min(r[1], b.top), Math.max(r[2], b.right), Math.max(r[3], b.bottom)]; } return [r[0] - 12, r[1] - 12, r[2] + 12, r[3] + 12]; }, at).catch(() => null);
+      await page.mouse.move(...at, { steps: 4 }); await sleep(350);
+    }
+    const box = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity).map((a) => {
+      let r = a.effect.target?.getBoundingClientRect(); if (!r) return null; let [l, t, x, y] = [r.left, r.top, r.right, r.bottom];
+      for (let e = a.effect.target.parentElement; e; e = e.parentElement) if (getComputedStyle(e).overflow !== 'visible') { r = e.getBoundingClientRect(); l = Math.max(l, r.left); t = Math.max(t, r.top); x = Math.min(x, r.right); y = Math.min(y, r.bottom); }
+      return x > l && y > t ? [l, t, x, y] : null; }).filter(Boolean)).catch(() => []);
+    const first = await page.screenshot({ scale: 'css' }); await sleep(250);
+    const still = await page.screenshot({ scale: 'css' }), boxes = await box();
+    return { first, still, boxes, opened: !!own && (await changedPixels({ first, still, boxes: [...boxes, own] }, rest, still)) > 30 };
+  };
+  const changedPixels = ({ first, still, boxes }, from, to) => eyes.evaluate(async ([m1, m2, a, b, boxes]) => {
     const px = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode();
       const c = new OffscreenCanvas(i.width, i.height).getContext('2d'); c.drawImage(i, 0, 0); return c.getImageData(0, 0, i.width, i.height).data; };
-    const [p, q] = [await px(a), await px(b)]; let n = 0;
-    for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 45) n++;
+    const [o, u, p, q] = [await px(m1), await px(m2), await px(a), await px(b)], W = innerWidth, H = p.length / 4 / W, B = 16, cols = Math.ceil(W / B), busy = new Uint8Array(cols * Math.ceil(H / B));
+    const differ = (c, d, i) => Math.abs(c[i] - d[i]) + Math.abs(c[i + 1] - d[i + 1]) + Math.abs(c[i + 2] - d[i + 2]) > 45, block = (i) => Math.floor(i / 4 / W / B) * cols + Math.floor(i / 4 % W / B);
+    for (let i = 0; i < p.length; i += 4) if (differ(o, u, i)) busy[block(i)] = 1;
+    const moving = [...busy.keys()].filter((k) => busy[k]); // and a little margin around it
+    for (const k of moving) for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) { const c = k % cols + dx, t = k + dy * cols + dx; if (c >= 0 && c < cols && t >= 0 && t < busy.length) busy[t] = 1; }
+    for (const [l, t, x, y] of boxes) for (let c = Math.max(0, Math.floor(l / B)); c < Math.min(cols, x / B); c++) for (let w = Math.max(0, Math.floor(t / B)); w < Math.min(H / B, y / B); w++) busy[w * cols + c] = 1;
+    if (busy.reduce((s, v) => s + v, 0) > busy.length * 0.6) busy.fill(0); // everything moves: give the app the benefit of the doubt
+    let n = 0; for (let i = 0; i < p.length; i += 4) if (!busy[block(i)] && differ(p, q, i)) n++;
     return n;
-  }, [a.toString('base64'), b.toString('base64')]);
+  }, [first, still, from, to].map((x) => x.toString('base64')).concat([boxes]));
 
   const capture = async () => {
     if (dialog) return; // the page is frozen behind the box
@@ -247,9 +272,9 @@ async function serve(cfg) {
     if (!thinks || thinks.trim().length < 3) throw new Error('Say what you are thinking: --thinks "..."');
     if (dialog && !['ok', 'cancel', 'giveup', 'done'].includes(cmd)) throw new Error(`A box is in the way: "${dialog.message()}". Use ok or cancel first.`);
     const step = { n: run.steps.length + 1, cmd, thinks: thinks.trim(), before: frame };
-    const before = lastPng;
+    let before = !dialog && ['type', 'enter', 'scroll', 'back'].includes(cmd) ? await watchFor() : null;
     let note = '', cost = me.cost?.[cmd] ?? COST[cmd] ?? 0, expectsChange = false;
-    const began = Date.now(); let loaded = 0; const onLoad = () => { loaded = Date.now() - began; };
+    let began = Date.now(), loaded = 0; const onLoad = () => { loaded = Date.now() - began; };
     const watched = page; watched.on('load', onLoad);
     const go = (p) => Promise.race([p, dialogSoon()]);
 
@@ -278,8 +303,27 @@ async function serve(cfg) {
           selectHandle = await page.evaluateHandle(([x, y]) => document.elementFromPoint(x, y).closest('select'), [ax, ay]);
           note = `A list drops down: ${step.target.options.map((o) => `"${o}"`).join(', ')}. Pick with: choose "<option>"`;
         } else expectsChange = true;
+        if (!step.target?.options) { before = await watchFor([ax, ay]); began = Date.now(); }
         if (!step.target?.options) await go(cfg.phone ? page.touchscreen.tap(ax, ay) : (async () => { await page.mouse.move(ax, ay, { steps: 6 }); await page.mouse.click(ax, ay); })());
       }
+    } else if (cmd === 'drag') { // drawing, sliders, sorting, maps
+      const n = args.map(Number), pts = [];
+      for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]);
+      if (n.length % 2 || pts.length < 2 || pts.some(([x, y]) => !(x >= 0 && y >= 0 && x < view.width && y < view.height))) throw new Error(`Say where to start and where to go, all on the screen: drag 100 200 300 200. x 0-${view.width - 1}, y 0-${view.height - 1}.`);
+      const far = me.stretch && pts.some(([x, y]) => outOfReach(x, y, view)), amp = me.shake[cfg.phone ? 1 : 0] * (far ? 1.6 : 1);
+      if (far) { step.stretch = true; cost += me.stretch; }
+      const line = pts.map(([x, y]) => [[x, view.width], [y, view.height]].map(([v, max]) => Math.max(0, Math.min(max - 1, v + (rand() + rand() - 1) * amp * 1.6))));
+      Object.assign(step, { x: pts[0][0], y: pts[0][1], path: line.map((p) => p.map(Math.round)), landed: { x: Math.round(line[0][0]), y: Math.round(line[0][1]) } });
+      step.target = await under(...line[0]); selectHandle = null; expectsChange = true;
+      const moves = line.slice(1).flatMap(([x, y], i) => { const [a, b] = line[i], k = Math.max(4, Math.min(24, Math.ceil(Math.hypot(x - a, y - b) / 12)));
+        return Array.from({ length: k }, (_, j) => [a + (x - a) * (j + 1) / k, b + (y - b) * (j + 1) / k]); });
+      before = await watchFor(line[0]); began = Date.now();
+      await go((async () => {
+        if (cfg.phone) { // a real finger, so a page that scrolls under it does that here too
+          const cdp = await page.context().newCDPSession(page), touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
+          try { await touch('touchStart', line[0]); for (const m of moves) { await touch('touchMove', m); await sleep(8); } await touch('touchEnd'); } finally { await cdp.detach().catch(() => {}); }
+        } else { await page.mouse.move(...line[0], { steps: 4 }); await page.mouse.down(); for (const m of moves) await page.mouse.move(...m); await page.mouse.up(); }
+      })());
     } else if (cmd === 'type') {
       const f = await page.evaluate(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement;
         return { edit: !!e && (e.isContentEditable || /^(INPUT|TEXTAREA|IFRAME)$/.test(e.tagName)), secret: e?.type === 'password' }; });
@@ -310,7 +354,7 @@ async function serve(cfg) {
     if (cmd !== 'done' && cmd !== 'giveup' && cmd !== 'squint') { await settle(); await capture(); }
     if (dialog) { step.dialog = dialog.message(); step.changed = true; note = `A box pops up: "${dialog.message()}"${dialog.type() === 'alert' ? ' (answer with: ok)' : ' (answer with: ok or cancel)'}`; }
     else if (expectsChange) {
-      step.changed = (await changedPixels(before, lastPng)) > 30;
+      step.changed = before.opened || (await changedPixels(before, before.still, lastPng)) > 30;
       if (!step.changed) {
         cost += me.nothing ?? NOTHING_HAPPENED; note ||= 'Nothing seems to happen.';
         const same = lastDeadTap && step.x !== undefined && Math.hypot(step.x - lastDeadTap.x, step.y - lastDeadTap.y) < 25;

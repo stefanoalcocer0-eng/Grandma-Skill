@@ -115,8 +115,8 @@ Ask an AI to "act like a non-technical user" and it still reads your code, click
 ![What you see, next to what Grandma sees](assets/eyes.png)
 
 - **She sees only a blurry picture.** She gets no HTML, labels or addresses. If your text is small and gray, it's a smudge. She can lean in and squint, but it costs her.
-- **She points with shaky hands.** Every tap lands a few pixels off, so tiny buttons get missed.
-- **Her patience runs out.** A button that does nothing costs more than three times as much as one that works. At zero, she goes to make tea.
+- **She points with shaky hands.** Every tap lands a few pixels off, so tiny buttons get missed. She can drag too, so drawing apps and sliders count.
+- **Her patience runs out.** A button that does nothing costs more than three times as much as one that works. At zero, she goes to make tea. A button that only lights up doesn't count as working.
 - **She has never seen your code.** A fresh agent plays her, and she isn't told what success looks like.
 - **She can be wrong.** If she thinks she ordered the tickets but didn't, you'll know. That's a D.
 

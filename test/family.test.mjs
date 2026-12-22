@@ -85,3 +85,28 @@ describe('the family', { concurrency: 3 }, () => {
     assert.match((await g('start', url, '--goal', 'x', '--as', 'uncle')).out, /Nobody called/);
   });
 });
+
+const pad = (touch) => `<!doctype html><meta name="viewport" content="width=device-width"><title>Pad</title><body style="margin:0;height:3000px"><canvas id="c" width="380" height="400" style="border:1px solid;${touch}"></canvas><p id="n">0</p>
+<script>const c=document.getElementById('c'),x=c.getContext('2d');let on=0,n=0;c.onpointerdown=e=>{on=1;x.moveTo(e.offsetX,e.offsetY)};c.onpointermove=e=>{if(on){x.lineTo(e.offsetX,e.offsetY);x.lineWidth=4;x.stroke();n++}};c.onpointerup=c.onpointercancel=e=>{on=0;document.getElementById('n').textContent=e.type+' '+(n>10?'long':'short')}</script>`;
+describe('dragging', { concurrency: 3 }, () => {
+  for (const [name, touch, phone, seen] of [['a mouse draws a line', '', false, 'pointerup long'], ['a finger draws a line', 'touch-action:none', true, 'pointerup long'], ['a finger scrolls a page that forgot about touch', '', true, 'pointercancel short']]) test(name, async () => {
+    const { g, dir, run } = home(), file = path.join(path.dirname(dir), 'pad.html'); fs.writeFileSync(file, pad(touch));
+    assert.equal((await g('start', pathToFileURL(file).href, '--goal', 'x', '--success-text', seen, ...(phone ? ['--phone'] : []))).code, 0);
+    assert.match((await g('drag', '100', '300', ...T)).out, /Say where to start/);
+    const r = await g('drag', '100', '320', '110', '100', '300', '100', ...T);
+    assert.equal(r.code, 0, r.out); assert.match(r.out, /screen changed/);
+    assert.equal(run('run-1').steps.length, 1); assert.equal(run('run-1').goalMetAt, 1);
+    await g('stop');
+  });
+});
+
+for (const phone of [false, true]) test(`tickers and highlights do not hide a dead button${phone ? ' on a phone' : ''}`, async () => {
+  const { g, dir, run } = home(), file = path.join(path.dirname(dir), 'tick.html');
+  fs.writeFileSync(file, `<!doctype html><meta name="viewport" content="width=device-width"><title>Tick</title><style>@keyframes s{to{transform:translateX(-100%)}}#t{animation:s 9s linear infinite;white-space:nowrap;display:inline-block;padding-left:60%}button{transition:.2s}button:hover{background:#b3195b;color:#fff}#m:hover+div{display:block!important}</style><body style="margin:0"><div style="overflow:hidden;height:30px;width:100%"><div id="t">${'News and more news. '.repeat(9)}</div></div>
+<button style="position:absolute;left:100px;top:200px;width:200px;height:60px">Dead</button><button style="position:absolute;left:100px;top:400px;width:200px;height:60px" onclick="this.textContent='Yes!'">Live</button><button id="m" style="position:absolute;left:20px;top:560px;width:200px;height:50px">Menu</button><div style="display:none;position:absolute;left:20px;top:640px;background:#cde;width:300px;height:60px">Opened by hovering</div><b id="c" style="position:absolute;left:20px;top:320px">0</b><script>setInterval(()=>c.textContent=Math.random(),100)</script>`);
+  await g('start', pathToFileURL(file).href, '--goal', 'x', ...(phone ? ['--phone'] : []));
+  for (let i = 0; i < 2; i++) assert.match((await g('tap', '200', '230', ...T)).out, /Nothing seems|Still nothing/);
+  assert.match((await g('tap', '200', '430', ...T)).out, /screen changed/);
+  assert.match((await g('tap', '120', '585', ...T)).out, /screen changed/);
+  assert.deepEqual(run('run-1').steps.map((s) => s.changed), [false, false, true, true]); await g('stop');
+});

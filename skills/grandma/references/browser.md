@@ -8,6 +8,7 @@ Coordinates are the pixels of the picture, from the top left. Aim for the middle
 |---|---|
 | `look` | see the screen again |
 | `tap 640 380 --thinks "..."` | press that spot |
+| `drag 200 300 400 300 400 500 --thinks "..."` | press at the first spot, move through the others, let go: for drawing, sliders and moving things |
 | `type "words" --thinks "..."` | type, after tapping a box |
 | `enter`, `back`, `wait` | the Enter key, the browser's back button, wait a moment |
 | `scroll down`, `scroll up` | move the page |
