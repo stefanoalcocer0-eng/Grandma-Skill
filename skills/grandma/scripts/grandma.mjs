@@ -125,7 +125,13 @@ async function serve(cfg) {
   };
   ctx.on('page', adopt); // a new tab opens: that's simply what she sees now
   adopt(await ctx.newPage());
-  await page.goto(cfg.url, { waitUntil: 'load', timeout: 45000 });
+  const first = await page.goto(cfg.url, { waitUntil: 'load', timeout: 45000 });
+  // A visit to a page that never arrived would blame the app for nothing.
+  if (first && first.status() >= 400) {
+    throw new Error([401, 403, 429].includes(first.status())
+      ? `The site refused Grandma's browser (HTTP ${first.status()}), so there is nothing to test. Many big sites turn away automated browsers. Don't try to get around it.`
+      : `The page answered with an error (HTTP ${first.status()}), so there is nothing to test. Is the address right and the app running properly?`);
+  }
 
   const save = () => fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify(run, null, 2));
   const settle = async () => {
@@ -175,7 +181,11 @@ async function serve(cfg) {
     if (okUrl && okText) run.goalMetAt = run.steps.length;
   };
 
+  const blank = () => page.evaluate(() => !document.body?.innerText.trim() && ![...document.querySelectorAll('img,svg,canvas,video,iframe,input,button')]
+    .some((e) => { const r = e.getBoundingClientRect(); return r.width > 8 && r.height > 8; })).catch(() => false);
   await settle();
+  for (let i = 0; i < 16 && !dialog && await blank(); i++) await sleep(500); // slow starters get 8 more seconds
+  if (!dialog && await blank()) throw new Error('The page stayed completely blank, so there is nothing to test. Open it yourself and check the browser console.');
   run.title = (await page.title()) || new URL(cfg.url).host;
   await capture(); await goalMet(); save();
   let selectHandle = null, lastDeadTap = null;
@@ -193,7 +203,7 @@ async function serve(cfg) {
   async function act({ cmd, args, thinks }) {
     if (cmd === 'stop') { setTimeout(async () => { await browser.close(); process.exit(0); }, 50); return 'Closed.'; }
     if (finished) return 'The visit is over.';
-    if (cmd === 'look') return seen('');
+    if (cmd === 'look') { await capture(); return seen(''); }
     if (!thinks || thinks.trim().length < 3) throw new Error('Say what she is thinking: --thinks "..."');
     if (dialog && !['ok', 'cancel', 'giveup', 'done'].includes(cmd)) throw new Error(`A box is in the way: "${dialog.message()}". Use ok or cancel first.`);
     const step = { n: run.steps.length + 1, cmd, thinks: thinks.trim(), before: frame };

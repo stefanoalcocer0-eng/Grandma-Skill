@@ -104,6 +104,7 @@ Everything lands in `.grandma/run-1/`, which git ignores:
 - **She presses real buttons.** She only visits apps on your own computer unless you say otherwise. Use test data and test payments.
 - **Reports contain screenshots.** Passwords are masked, but check the rest before sharing. `GRANDMA.md` contains her quotes, so check that before you commit it too.
 - **She isn't a study.** This is one simulated visitor. She's good at finding confusion and can't prove there is none. She doesn't replace real people or an accessibility audit.
+- **Some sites won't let her in.** Many big sites turn away automated browsers. She'll say so and leave, without a grade.
 - **Websites and web apps only.** Try `/grandma localhost:3000 on a phone` for a phone-sized screen.
 - **The joke is on the app, never on her.** She ran a bakery for thirty years. If she's lost, it's your sign that's wrong.
 

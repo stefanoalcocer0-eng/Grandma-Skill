@@ -25,6 +25,8 @@ G start http://localhost:3000 --goal "Order two tickets for Saturday" --success-
 
 Add `--phone` for a phone. Add `--storage-state file.json` if she should already be signed in. If it says there is no browser, tell the user it's a one-time download, then run `G setup`.
 
+If `start` says the site refused her, showed an error or stayed blank, no visit happened. Tell the user and stop: no grade, no findings, no lessons, no disguising the browser.
+
 ## 2. Send her in
 
 Start one fresh, general-purpose agent and wait for it. Send exactly this, filled in, and nothing more. No hints, no page names, no success check, no lessons from earlier visits (a Grandma who remembers can't get lost):
