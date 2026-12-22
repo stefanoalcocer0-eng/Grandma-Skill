@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { scoreRun, renderReport } from './report.mjs';
+import { learn, readLessons, status, teach } from './lessons.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const CACHE = path.join(os.homedir(), '.cache', 'grandma');
@@ -36,6 +37,9 @@ For whoever runs the test:
   verdict <made_it|made_it_unknowingly|thinks_so|gave_up>   when there was no success check
   report [--findings f.json] [--before run-1] [--no-video]
       --quote 3                  the step whose thought goes on the card (pick her best line)
+  lessons                        what earlier visits taught (GRANDMA.md in this folder)
+  learn --findings f.json [--before run-1]     add this visit's lessons to GRANDMA.md
+  teach [CLAUDE.md]              tell Claude to read GRANDMA.md (adds one line)
   stop                           close the browser without finishing
 
 For Grandma (every one needs --thinks "what she is thinking"):
@@ -301,6 +305,12 @@ async function send(msg) {
 
 // ---------------------------------------------------------------- commands
 
+function readFindings(file) {
+  const f = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+  if (!Array.isArray(f) || f.some((x) => !x.title || !x.fix)) die('Findings must be a JSON array of {title, step, why, where, fix, lesson}');
+  return f;
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const { pos, opt } = parse(rest);
@@ -351,13 +361,29 @@ async function main() {
     fs.writeFileSync(path.join(runDir(name), 'run.json'), JSON.stringify(run, null, 2));
     return console.log(`${name}: ${run.verdict}`);
   }
+  const LESSONS = path.join(process.cwd(), 'GRANDMA.md');
+  if (cmd === 'lessons') {
+    const all = readLessons(LESSONS);
+    return console.log(all.length ? all.map((l) => `- ${l.rule}\n  ${status(l)}.`).join('\n') : 'No lessons yet.');
+  }
+  if (cmd === 'learn') {
+    const name = opt.run || latestRun(); if (!name) die('No visits yet.');
+    const run = readRun(name), before = opt.before ? readRun(opt.before) : null;
+    if (!run.verdict) die('That visit has no verdict yet.');
+    if (before && (before.goal !== run.goal || before.device !== run.device)) die(`${opt.before} was a different errand or screen, so it proves nothing about this one.`);
+    const news = learn({ file: LESSONS, run, findings: readFindings(opt.findings), before });
+    return console.log(news.length ? `${news.join('\n')}\nSaved in ${LESSONS}` : 'Nothing new to learn.');
+  }
+  if (cmd === 'teach') {
+    const file = pos[0] || (!fs.existsSync('CLAUDE.md') && fs.existsSync('AGENTS.md') ? 'AGENTS.md' : 'CLAUDE.md');
+    return console.log(teach(file) ? `${file} now points to GRANDMA.md.` : `${file} already points to GRANDMA.md.`);
+  }
   if (cmd === 'report') {
     const name = opt.run || latestRun(); if (!name) die('No visits yet.');
     const run = readRun(name);
     if (!run.ending) die('The visit is still going. She has to finish or give up first.');
     if (!run.verdict) die(`She says she's done, but nobody checked. Look at the last frame-*.jpg in ${runDir(name)}, then run: verdict made_it  (or: verdict thinks_so)`);
-    const findings = opt.findings ? JSON.parse(fs.readFileSync(opt.findings, 'utf8')) : [];
-    if (!Array.isArray(findings) || findings.some((f) => !f.title || !f.fix)) die('Findings must be a JSON array of {title, step, why, where, fix}');
+    const findings = readFindings(opt.findings);
     const before = opt.before ? scoreRun(readRun(opt.before)) : null;
     const out = await renderReport({ dir: runDir(name), run, findings, before, quote: Number(opt.quote) || null, launch, video: !opt['no-video'] });
     const s = scoreRun(run);

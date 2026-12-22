@@ -1,6 +1,6 @@
 # /grandma
 
-**Grandma tries to use your app.** She has blurry eyes, shaky hands and a limited amount of patience. You get a video of it, a grade, and the fixes.
+**Grandma tries to use your app.** She has blurry eyes, shaky hands and a limited amount of patience. You get a video of it, a grade, and the fixes. Then she teaches Claude not to do it again.
 
 ![Grandma looking for birthday photos in a confusing photo app](assets/demo.gif)
 
@@ -45,6 +45,32 @@ Same Grandma, same errand, clearer app:
 
 Both apps are in [`demo/`](demo), and both full reports are in [`demo/visits/`](demo/visits). Download one and open it to press play.
 
+## She teaches Claude
+
+After each visit, what confused her becomes a short rule in `GRANDMA.md`, with her own words as the reason:
+
+> **Put a word next to every icon**
+> "Down the side there are little smudges. This one could be a cake box."
+> *Tripped her up once. Proven: we fixed it and she got through.*
+
+Say yes when the skill offers, and Claude checks its work against her rules whenever it builds a page, even when you don't type `/grandma`.
+
+![The same request without and with her lessons](assets/lessons.png)
+
+We asked Claude to add two pages and a stat card to the demo app, three times without her lessons (left) and three times with them (right):
+
+| | Without | With |
+|---|---|---|
+| Sidebar icons have words | 0 of 3 | 3 of 3 |
+| The new card does something when pressed | 0 of 3 | 3 of 3 |
+
+It's a small test on our own demo. It helps most in an app that already has bad habits, because Claude copies what's there. On brand-new pages, an earlier version of the file made little difference.
+
+- Rules get stronger when they trip her up again, and are marked as proven when a fix works.
+- Edit or delete any rule. Your changes are kept.
+- The file stays in your project. Commit it to share it with your team.
+- Grandma never sees it. Someone who remembers your app can't get lost in it.
+
 ## Why it isn't just Claude doing an accent
 
 Ask an AI to "act like a non-technical user" and it still reads your code, clicks by selector and never gets tired. Grandma can't, because her browser won't let her.
@@ -76,7 +102,7 @@ Everything lands in `.grandma/run-1/`, which git ignores:
 ## Good to know
 
 - **She presses real buttons.** She only visits apps on your own computer unless you say otherwise. Use test data and test payments.
-- **Reports contain screenshots.** Passwords are masked, but check the rest before sharing.
+- **Reports contain screenshots.** Passwords are masked, but check the rest before sharing. `GRANDMA.md` contains her quotes, so check that before you commit it too.
 - **She isn't a study.** This is one simulated visitor. She's good at finding confusion and can't prove there is none. She doesn't replace real people or an accessibility audit.
 - **Websites and web apps only.** Try `/grandma localhost:3000 on a phone` for a phone-sized screen.
 - **The joke is on the app, never on her.** She ran a bakery for thirty years. If she's lost, it's your sign that's wrong.
