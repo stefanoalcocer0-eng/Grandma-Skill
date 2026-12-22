@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="217" height="20" role="img" aria-label="Grandma: got there in the end"><title>Grandma: got there in the end</title>
+<clipPath id="r"><rect width="217" height="20" rx="4"/></clipPath>
+<g clip-path="url(#r)"><rect width="83" height="20" fill="#2a1c33"/><rect x="83" width="134" height="20" fill="#9a4d00"/>
+<g transform="translate(4 1)"><circle cx="9" cy="3" r="2.6" fill="#e9e6ee"/><circle cx="9" cy="10.5" r="7.3" fill="#e9e6ee"/><ellipse cx="9" cy="11.6" rx="5.5" ry="5.6" fill="#f3c9a9"/>
+<g fill="#fff" stroke="#2a1c33" stroke-width=".9"><circle cx="6.6" cy="11" r="2"/><circle cx="11.4" cy="11" r="2"/></g><path d="M7.2 14.8q1.8 1.3 3.6 0" fill="none" stroke="#8d3b46" stroke-width=".9" stroke-linecap="round"/></g></g>
+<g fill="#fff" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="26" y="14" textLength="51">Grandma</text><text x="90" y="14" textLength="120" font-weight="normal">got there in the end</text></g></svg>

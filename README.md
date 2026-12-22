@@ -71,6 +71,23 @@ It's a small test on our own demo. It helps most in an app that already has bad 
 - The file stays in your project. Commit it to share it with your team.
 - Grandma never sees it. Someone who remembers your app can't get lost in it.
 
+## Show off what she said
+
+After a visit, the skill offers a badge for your README:
+
+| Badge | What happened |
+|---|---|
+| ![Grandma approved: A](assets/badges/a.svg) | Easy |
+| ![Grandma approved: B](assets/badges/b.svg) | A few wrong turns |
+| ![Grandma got there in the end](assets/badges/c.svg) | Hard work |
+| ![Grandma did it by accident](assets/badges/d-accident.svg) | Your app never told her it worked |
+| ![Grandma thinks it worked](assets/badges/d-thinks.svg) | It didn't |
+| ![Grandma went to make tea](assets/badges/f.svg) | She gave up |
+
+Clicking it opens a page with her errand, her grade and everything she said. [Here's one from the demo app](demo/grandma/README.md). You choose whether the replay is on it, because that shows your screens.
+
+You can't buy approval, but you do run the test yourself. That's why the page shows the whole visit and its date, not just the grade.
+
 ## Why it isn't just Claude doing an accent
 
 Ask an AI to "act like a non-technical user" and it still reads your code, clicks by selector and never gets tired. Grandma can't, because her browser won't let her.

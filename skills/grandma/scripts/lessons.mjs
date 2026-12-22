@@ -13,7 +13,7 @@ Written by the /grandma skill. Edit or delete anything you disagree with.
 export const POINTER = 'Before you build or change anything people see (pages, forms, buttons, wording), read GRANDMA.md. Before you finish, check your work against each of its rules.';
 
 // One plain line. Her words can echo a page she visited, so no markup survives.
-const plain = (s, max) => {
+export const plain = (s, max) => {
   const t = String(s ?? '').replace(/[<>`\[\]#*_|\\]/g, '').replace(/\s+/g, ' ').trim();
   return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
 };

@@ -83,6 +83,14 @@ Give, in this order: the grade and what happened in one sentence, her best quote
 
 If `GRANDMA.md` exists and neither `CLAUDE.md` nor `AGENTS.md` mentions it, also ask whether Claude should read her lessons before it builds pages. On a yes, run `G teach`, which adds one line.
 
+**Offer a badge once**, if the project has a README and no badge yet, whatever the grade. Say what it will read. It opens a page with the card, her errand and everything she said, and the replay too if they want it. The card and quotes describe the app and the replay shows its screens, so look for private details first and tell the user what will be public. On a yes:
+
+```
+G badge --replay
+```
+
+Leave out `--replay` if they don't want the screens shown. Put the line it prints near the top of the README. Once a project has a badge, run `G badge` again after each later visit to the same app so it never shows an old grade, including when the grade drops.
+
 ## 5. She visits again
 
 After fixing, send a **new** agent on the same errand with the same options, then compare:

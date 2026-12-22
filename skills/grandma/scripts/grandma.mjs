@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { scoreRun, renderReport } from './report.mjs';
 import { learn, readLessons, status, teach } from './lessons.mjs';
+import { makeBadge } from './badge.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const CACHE = path.join(os.homedir(), '.cache', 'grandma');
@@ -40,6 +41,8 @@ For whoever runs the test:
   lessons                        what earlier visits taught (GRANDMA.md in this folder)
   learn --findings f.json [--before run-1]     add this visit's lessons to GRANDMA.md
   teach [CLAUDE.md]              tell Claude to read GRANDMA.md (adds one line)
+  badge [--replay] [--out grandma]   a README badge and the page it opens.
+      --replay                   put the video on that page (it shows her screens)
   stop                           close the browser without finishing
 
 For Grandma (every one needs --thinks "what she is thinking"):
@@ -51,7 +54,7 @@ For Grandma (every one needs --thinks "what she is thinking"):
 `;
 
 function parse(argv) {
-  const pos = [], opt = {}, flags = new Set(['phone', 'watch', 'allow-remote', 'no-video']);
+  const pos = [], opt = {}, flags = new Set(['phone', 'watch', 'allow-remote', 'no-video', 'replay']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { pos.push(a); continue; }
@@ -387,6 +390,13 @@ async function main() {
     if (before && (before.goal !== run.goal || before.device !== run.device)) die(`${opt.before} was a different errand or screen, so it proves nothing about this one.`);
     const news = learn({ file: LESSONS, run, findings: readFindings(opt.findings), before });
     return console.log(news.length ? `${news.join('\n')}\nSaved in ${LESSONS}` : 'Nothing new to learn.');
+  }
+  if (cmd === 'badge') {
+    const name = opt.run || latestRun(); if (!name) die('No visits yet.');
+    const run = readRun(name); if (!run.verdict) die('That visit has no verdict yet.');
+    const out = opt.out || 'grandma', url = out.split(path.sep).join('/');
+    const b = makeBadge({ dir: runDir(name), run, out, replay: opt.replay });
+    return console.log(`${b.says}\nSaved in ${out}: ${b.files.join(', ')}\nFor the top of the README:\n\n[![What Grandma thinks](${url}/badge.svg)](${url}/README.md)`);
   }
   if (cmd === 'teach') {
     const file = pos[0] || (!fs.existsSync('CLAUDE.md') && fs.existsSync('AGENTS.md') ? 'AGENTS.md' : 'CLAUDE.md');
