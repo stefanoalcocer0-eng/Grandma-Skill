@@ -125,12 +125,16 @@ async function serve(cfg) {
   };
   ctx.on('page', adopt); // a new tab opens: that's simply what she sees now
   adopt(await ctx.newPage());
-  const first = await page.goto(cfg.url, { waitUntil: 'load', timeout: 45000 });
+  let code = 0; // newer browsers throw on an empty error page, so note the status as it arrives
+  page.on('response', (r) => { if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) code = r.status(); });
+  try { await page.goto(cfg.url, { waitUntil: 'load', timeout: 45000 }); } catch (e) {
+    if (code < 400) throw /ERR_CONNECTION_REFUSED/.test(e.message) ? new Error(`Nothing is running at ${cfg.url}. Start the app first.`) : e;
+  }
   // A visit to a page that never arrived would blame the app for nothing.
-  if (first && first.status() >= 400) {
-    throw new Error([401, 403, 429].includes(first.status())
-      ? `The site refused Grandma's browser (HTTP ${first.status()}), so there is nothing to test. Many big sites turn away automated browsers. Don't try to get around it.`
-      : `The page answered with an error (HTTP ${first.status()}), so there is nothing to test. Is the address right and the app running properly?`);
+  if (code >= 400) {
+    throw new Error([401, 403, 429].includes(code)
+      ? `The site refused Grandma's browser (HTTP ${code}), so there is nothing to test. Many big sites turn away automated browsers. Don't try to get around it.`
+      : `The page answered with an error (HTTP ${code}), so there is nothing to test. Is the address right and the app running properly?`);
   }
 
   const save = () => fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify(run, null, 2));
