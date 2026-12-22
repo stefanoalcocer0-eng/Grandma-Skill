@@ -1,7 +1,7 @@
 ---
 name: grandma
-description: Use when the user types /grandma, or wants to know whether a normal, non-technical person could actually use their website or web app - usability testing, confusing UI, onboarding or signup drop-off, "is this intuitive", "would my mom get this", checking a page before launch.
-argument-hint: <url> [what she wants to do]
+description: Use when the user types /grandma or asks for Grandma, the teen, Dad or the family, or wants to know whether a normal, non-technical person could actually use their website or web app - usability testing, confusing UI, onboarding or signup drop-off, "is this intuitive", "would my mom get this", checking a page before launch.
+argument-hint: <url> [errand] [teen | dad | family]
 ---
 
 # Grandma
@@ -11,6 +11,26 @@ Grandma opens the app in a real browser and tries to do one thing. She sees blur
 **You already know how the app works, so you can't be Grandma.** A fresh agent plays her. The joke is always on the app, never on her.
 
 `G` below means `node "<this skill's folder>/scripts/grandma.mjs"`. Run everything from the user's project folder; visits are saved in `.grandma/`. `G help` lists every option.
+
+## Who visits
+
+Grandma, unless the user names someone else or says "family".
+
+| | What the browser does to them | Good at finding |
+|---|---|---|
+| **grandma** | blurry picture, shaky hands | unclear words, small or pale text, icons without labels |
+| **teen** | long text is a scribble, slow pages and dead ends cost more | walls of text, slow loading, anything that needs explaining |
+| **dad** | one thumb: the top of the screen is a stretch. The baby interrupts and the page reloads | lost forms, hard-to-reach buttons, long typing |
+
+For the teen or Dad, add `--as teen` or `--as dad` to **every** command below (their browser line too) and point the agent to `references/teen.md` or `references/dad.md`. Everything else is the same.
+
+**The whole family:** same address, errand and proof for all three, and `--phone` for Grandma so the grades compare. Start three visits, one after another, then send three agents at once. If the errand uses something up that they share, like the last ticket, send them one at a time instead. Write findings and run `report` and `learn` for each visit with `--run`. Then:
+
+```
+G family --runs run-1,run-2,run-3 --quotes 3,2,5
+```
+
+Tell the user first about whatever tripped up more than one of them.
 
 ## 1. Arrange the visit
 
@@ -44,7 +64,7 @@ If you can't start agents, play her yourself from that file and say in the repor
 
 ## 3. Work out what went wrong
 
-Read `.grandma/run-N/run.json`. Each step has her thought, whether the screen `changed`, and the `target` she really hit (selector, size, font size). `slipped` means shaky hands missed a control that was too small. Look at the `frame-*.jpg` pictures where she struggled.
+Read `.grandma/run-N/run.json`. Each step has her thought, whether the screen `changed`, and the `target` she really hit (selector, size, font size). `slipped` means the tap missed a control that was too small. `stretch` was out of Dad's reach, `baby: "reloaded"` is where the page had to load again, and `loadMs` is how long a slow page took. Look at the `frame-*.jpg` pictures where she struggled.
 
 If the visit had no success check, look at the last frame and run `G verdict made_it` or `G verdict thinks_so`.
 
@@ -83,7 +103,7 @@ Give, in this order: the grade and what happened in one sentence, her best quote
 
 If `GRANDMA.md` exists and neither `CLAUDE.md` nor `AGENTS.md` mentions it, also ask whether Claude should read her lessons before it builds pages. On a yes, run `G teach`, which adds one line.
 
-**Offer a badge once**, if the project has a README and no badge yet, whatever the grade. Say what it will read. It opens a page with the card, her errand and everything she said, and the replay too if they want it. The card and quotes describe the app and the replay shows its screens, so look for private details first and tell the user what will be public. On a yes:
+**Offer a badge once**, after a visit by Grandma herself, if the project has a README and no badge yet, whatever the grade. Say what it will read. It opens a page with the card, her errand and everything she said, and the replay too if they want it. The card and quotes describe the app and the replay shows its screens, so look for private details first and tell the user what will be public. On a yes:
 
 ```
 G badge --replay
@@ -111,5 +131,7 @@ Read `GRANDMA.md` before you fix anything. Fix the app for everyone. Don't add t
 | A, B, C | She made it, with 70%+, 45%+ or less patience left |
 | D | She did it but the app never told her, or she thinks she did it and didn't |
 | F | She gave up |
+
+The same goes for the teen and Dad, measured against the patience they start with (60 and 90).
 
 This is one simulated visitor. It's good at finding confusion and bad at proving there is none. It doesn't replace real people or an accessibility audit.

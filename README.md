@@ -1,6 +1,6 @@
 # /grandma
 
-**Grandma tries to use your app.** She has blurry eyes, shaky hands and a limited amount of patience. You get a video of it, a grade, and the fixes. Then she teaches Claude not to do it again.
+**Grandma tries to use your app.** She has blurry eyes, shaky hands and a limited amount of patience. You get a video of it, a grade, and the fixes. Then she teaches Claude not to do it again. Now her family comes too.
 
 ![Grandma looking for birthday photos in a confusing photo app](assets/demo.gif)
 
@@ -44,6 +44,26 @@ Same Grandma, same errand, clearer app:
 > "It wants a slug. I spent thirty years keeping those off my lettuce."
 
 Both apps are in [`demo/`](demo), and both full reports are in [`demo/visits/`](demo/visits). Download one and open it to press play.
+
+## Bring the whole family
+
+```
+/grandma localhost:3000 get two tickets for Saturday, whole family
+```
+
+![Grandma got a B, the teen a C, and Dad an F](assets/family.png)
+
+They visit at the same time, on the same errand. The browser gives each of them a different problem:
+
+| | What the browser does | What they're good at finding |
+|---|---|---|
+| **Grandma** | Blurs the picture and shakes her hands | Unclear words, small or pale text, icons without labels |
+| **The teen** | Turns long text into gray scribbles until they stop to read it. Slow pages and dead buttons cost more | Walls of text, slow loading, anything that needs explaining |
+| **Dad** | Gives him one thumb, so the top of the screen is a stretch. The baby interrupts, and the page reloads | Lost forms, hard-to-reach buttons, too much typing |
+
+This is a real run on a [small cinema app](demo/cinema/index.html) we built with typical problems in it. The Continue button stumped all three. Only Dad found out that the app forgets everything when the page reloads. He started over twice, then gave up. The full visits are in [`demo/visits/family/`](demo/visits/family).
+
+Want just one of them? Add "as the teen" or "as Dad".
 
 ## She teaches Claude
 
@@ -108,7 +128,7 @@ Everything lands in `.grandma/run-1/`, which git ignores:
 
 - `replay.html`: the replay, what tripped her up, and every step. One file, works offline.
 - `replay.mp4`: for the team chat.
-- `card.png`: the grade and her best line, ready to share.
+- `card.png`: the grade and her best line, ready to share. A family visit adds one picture with everyone on it.
 
 | Grade | What happened |
 |---|---|
@@ -120,10 +140,10 @@ Everything lands in `.grandma/run-1/`, which git ignores:
 
 - **She presses real buttons.** She only visits apps on your own computer unless you say otherwise. Use test data and test payments.
 - **Reports contain screenshots.** Passwords are masked, but check the rest before sharing. `GRANDMA.md` contains her quotes, so check that before you commit it too.
-- **She isn't a study.** This is one simulated visitor. She's good at finding confusion and can't prove there is none. She doesn't replace real people or an accessibility audit.
+- **They aren't a study.** These are simulated visitors, and the teen and Dad are only sketches of one kind of person. They're good at finding confusion and can't prove there is none. They don't replace real people or an accessibility audit.
 - **Some sites won't let her in.** Many big sites turn away automated browsers. She'll say so and leave, without a grade.
 - **Websites and web apps only.** Try `/grandma localhost:3000 on a phone` for a phone-sized screen.
-- **The joke is on the app, never on her.** She ran a bakery for thirty years. If she's lost, it's your sign that's wrong.
+- **The joke is on the app, never on them.** She ran a bakery for thirty years. If she's lost, it's your sign that's wrong.
 
 ## Contributing
 

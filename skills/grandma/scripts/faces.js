@@ -1,0 +1,23 @@
+// The family, drawn in one style. Shared by the replay and the family card. Mood: 0 content, 1 puzzled, 2 had enough.
+const drawGrandma=(m,c='')=>`<svg class="${c}" viewBox="0 0 200 200" role="img" aria-label="Grandma"><circle cx="100" cy="24" r="21" fill="#e9e6ee"/><path d="M84 20q16-12 32 2M83 30q18-10 34 0" fill="none" stroke="#c3bccd" stroke-width="3"/>
+<path d="M30 200q2-46 70-46t70 46z" fill="#b3195b"/><path d="M72 158q28 26 56 0l-6 24q-22 14-44 0z" fill="#e3a008"/>
+<circle cx="100" cy="100" r="62" fill="#e9e6ee"/><ellipse cx="100" cy="108" rx="49" ry="51" fill="#f3c9a9"/><path d="M50 98q4-46 50-46t50 46q-18-26-50-26T50 98z" fill="#e9e6ee"/>
+<circle cx="66" cy="126" r="9" fill="#ec9f8f"/><circle cx="134" cy="126" r="9" fill="#ec9f8f"/>
+<circle cx="78" cy="106" r="19" fill="#fff" stroke="#2a1c33" stroke-width="4"/><circle cx="122" cy="106" r="19" fill="#fff" stroke="#2a1c33" stroke-width="4"/><path d="M97 104q3-4 6 0" fill="none" stroke="#2a1c33" stroke-width="4"/>
+${m==2?'<path d="M69 106h18M113 106h18" stroke="#2a1c33" stroke-width="5" stroke-linecap="round"/>':`<circle cx="${m?82:79}" cy="${m?103:107}" r="6" fill="#2a1c33"/><circle cx="${m?126:121}" cy="${m?103:107}" r="6" fill="#2a1c33"/>`}
+<path d="${['M66 80q10-7 22-1M112 79q12-6 22 1','M66 83q10-5 22-3M112 72q12-8 22 0','M66 76l22 8M112 84l22-8'][m]}" fill="none" stroke="#aaa2b6" stroke-width="5" stroke-linecap="round"/>
+<path d="${['M82 137q18 15 36 0','M86 141q8-6 14 0t14 0','M84 146q16-12 32 0'][m]}" fill="none" stroke="#8d3b46" stroke-width="5" stroke-linecap="round"/></svg>`;
+const INK='#2a1c33';
+const eyes=(m,y,l=80,r=120)=>m==2?`<path d="M${l-10} ${y}h20M${r-10} ${y}h20" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`:`<g fill="#fff"><ellipse cx="${l}" cy="${y}" rx="11" ry="12"/><ellipse cx="${r}" cy="${y}" rx="11" ry="12"/></g><g fill="${INK}"><circle cx="${l+(m?4:0)}" cy="${y-(m?4:-1)}" r="6.5"/><circle cx="${r+(m?4:0)}" cy="${y-(m?4:-1)}" r="6.5"/></g>`;
+const mouth=(m,y,c='#8d3b46')=>`<path d="${[`M82 ${y}q18 14 36 0`,`M86 ${y+3}q8-6 14 0t14 0`,`M84 ${y+7}q16-11 32 0`][m]}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`;
+const wrap=(who,c,body)=>`<svg class="${c}" viewBox="0 0 200 200" role="img" aria-label="${who}">${body}</svg>`;
+const drawTeen=(m,c='')=>wrap('The teen',c,`<path d="M26 200q0-52 74-52t74 52z" fill="#2f6f8f"/><path d="M62 154q38 34 76 0l8 14q-46 36-92 0z" fill="#235670"/><path d="M84 174v20M116 174v20" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<rect x="86" y="132" width="28" height="30" fill="#dba989"/><ellipse cx="100" cy="100" rx="46" ry="50" fill="#f0c1a0"/>
+<path d="M50 104q-8-66 50-66t50 66q-4-20-14-28-30 10-58-8-20 12-28 36z" fill="#4a2a1b"/><path d="M62 74q30 20 62-14 14 8 20 26-8-46-46-46T62 74z" fill="#5d3723"/>
+<path d="M46 100q-6-72 54-72t54 72" fill="none" stroke="#e3a008" stroke-width="8"/><rect x="36" y="88" width="19" height="36" rx="9" fill="#e3a008"/><rect x="145" y="88" width="19" height="36" rx="9" fill="#e3a008"/>
+${eyes(m,102)}<path d="${['M69 84h20M111 84h20','M69 84h20M111 77q10-5 20 0','M68 86h22M110 86h22'][m]}" stroke="#4a2a1b" stroke-width="5" stroke-linecap="round" fill="none"/>${mouth(m,126)}`);
+const drawDad=(m,c='')=>wrap('Dad',c,`<path d="M22 200q0-54 78-54t78 54z" fill="#17734a"/><rect x="84" y="126" width="32" height="30" fill="#d49b77"/>
+<ellipse cx="100" cy="88" rx="47" ry="52" fill="#e9b48f"/><path d="M53 86q-2 56 47 56t47-56q-6 22-18 24-29-10-58 0-12-2-18-24z" fill="#5b3a26"/><path d="M52 82q-6-54 48-54t48 54q-6-26-22-30-30 6-52 0-16 4-22 30z" fill="#5b3a26"/><path d="M84 30q4-14 18-10M98 28q8-12 20-4" fill="none" stroke="#5b3a26" stroke-width="6" stroke-linecap="round"/>
+${eyes(m,86)}<path d="M70 100q10 5 20 0M110 100q10 5 20 0" fill="none" stroke="#b9805e" stroke-width="3" stroke-linecap="round"/><path d="${['M69 68q10-6 21 0M110 68q10-6 21 0','M69 69q10-5 21-1M110 61q10-6 21 1','M69 65l21 6M110 71l21-6'][m]}" fill="none" stroke="#5b3a26" stroke-width="6" stroke-linecap="round"/>${mouth(m,117,'#f6d3bd')}
+<path d="M112 200q-4-44 32-44t34 44z" fill="#e3a008"/><circle cx="146" cy="152" r="23" fill="#f6cfb2"/><path d="M144 130q8-9 11 1" fill="none" stroke="#5b3a26" stroke-width="4" stroke-linecap="round"/>${m==0?`<path d="M134 152q4 4 8 0M150 152q4 4 8 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="146" cy="162" r="3" fill="#8d3b46"/>`:`<path d="M133 149l8 3-8 3M159 149l-8 3 8 3" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="146" cy="164" rx="6" ry="${m*2+3}" fill="#8d3b46"/>`}`);
+const face=(who,m,c)=>({grandma:drawGrandma,teen:drawTeen,dad:drawDad}[who]||drawGrandma)(m,c);

@@ -1,7 +1,7 @@
 {
   "name": "grandma",
-  "version": "1.2.0",
-  "description": "Grandma tries to use your app, in a real browser, with blurry eyes and shaky hands. You get a video, a grade and the fixes, and Claude learns from it.",
+  "version": "2.0.0",
+  "description": "Grandma tries to use your app, in a real browser, with blurry eyes and shaky hands. You get a video, a grade and the fixes, and Claude learns from it. Bring an impatient teen and a one-thumbed dad too.",
   "homepage": "https://github.com/stefanoalcocer0-eng/Grandma-Skill",
   "repository": "https://github.com/stefanoalcocer0-eng/Grandma-Skill",
   "license": "MIT",

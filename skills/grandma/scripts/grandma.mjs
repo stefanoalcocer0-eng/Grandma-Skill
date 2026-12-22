@@ -12,11 +12,13 @@ import { fileURLToPath } from 'node:url';
 import { scoreRun, renderReport } from './report.mjs';
 import { learn, readLessons, status, teach } from './lessons.mjs';
 import { makeBadge } from './badge.mjs';
+import { FAMILY, whoIs, outOfReach } from './family.mjs';
+import { familyCard } from './family-card.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const CACHE = path.join(os.homedir(), '.cache', 'grandma');
 const ROOT = path.resolve(process.env.GRANDMA_DIR || '.grandma');
-const CURRENT = path.join(ROOT, 'current.json');
+const currentFile = (who) => path.join(ROOT, `current-${who}.json`);
 
 export const COST = { tap: 3, type: 2, enter: 2, scroll: 2, squint: 4, back: 5, wait: 3, choose: 2, ok: 1, cancel: 1 };
 export const NOTHING_HAPPENED = 7; // extra, on top of the action
@@ -28,7 +30,9 @@ const HELP = `grandma - a browser with Grandma's limits built in
 For whoever runs the test:
   setup                          install the browser into ~/.cache/grandma (only if missing)
   start <url> --goal "..."       open the page. Options:
-      --phone                    phone-sized screen with touch
+      --as teen                  who visits: grandma (default), teen or dad. Put --as on their
+                                 other commands too. Several people can visit at once.
+      --phone                    phone-sized screen with touch (teen and dad always have one)
       --success-text "..."       text that is on the page only when the goal is really met
       --success-url "..."        or: a piece of the URL that proves it
       --patience 100             how much patience she starts with
@@ -41,11 +45,12 @@ For whoever runs the test:
   lessons                        what earlier visits taught (GRANDMA.md in this folder)
   learn --findings f.json [--before run-1]     add this visit's lessons to GRANDMA.md
   teach [CLAUDE.md]              tell Claude to read GRANDMA.md (adds one line)
+  family --runs run-1,run-2,run-3 [--quotes 3,2,5]   one picture with everyone's grade
   badge [--replay] [--out grandma]   a README badge and the page it opens.
       --replay                   put the video on that page (it shows her screens)
   stop                           close the browser without finishing
 
-For Grandma (every one needs --thinks "what she is thinking"):
+For the visitor (every one needs --thinks "..."):
   look                           see the screen again
   tap <x> <y>                    choose "<option>"        ok | cancel  (pop-up boxes)
   type "<text>"                  enter                    back
@@ -100,29 +105,32 @@ function rng(seed) { // mulberry32: the same seed shakes the same way
 }
 const runDir = (name) => path.join(ROOT, path.basename(name));
 const readRun = (name) => JSON.parse(fs.readFileSync(path.join(runDir(name), 'run.json'), 'utf8'));
-function latestRun() {
-  const all = fs.existsSync(ROOT) ? fs.readdirSync(ROOT).filter((d) => /^run-\d+$/.test(d)) : [];
+function latestRun(who) {
+  let all = fs.existsSync(ROOT) ? fs.readdirSync(ROOT).filter((d) => /^run-\d+$/.test(d)) : [];
+  if (who) all = all.filter((d) => { try { return (readRun(d).who ?? 'grandma') === who; } catch { return false; } });
   return all.sort((a, b) => a.slice(4) - b.slice(4)).pop();
 }
 
 // ---------------------------------------------------------------- the browser
 
 async function serve(cfg) {
-  const dir = runDir(cfg.name);
+  const dir = runDir(cfg.name), me = whoIs(cfg.who);
   const view = cfg.phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
   const browser = await launch(cfg.watch);
   const ctx = await browser.newContext({ viewport: view, deviceScaleFactor: 2, isMobile: !!cfg.phone, hasTouch: !!cfg.phone,
     ...(cfg.storageState ? { storageState: cfg.storageState } : {}) });
   const eyes = await (await browser.newContext({ viewport: view, deviceScaleFactor: 1 })).newPage();
   const rand = rng(Number(cfg.seed));
-  const run = { version: 1, name: cfg.name, url: cfg.url, title: '', goal: cfg.goal, device: cfg.phone ? 'phone' : 'computer', view,
+  const run = { version: 2, who: cfg.who, name: cfg.name, url: cfg.url, title: '', goal: cfg.goal, device: cfg.phone ? 'phone' : 'computer', view,
     startPatience: cfg.patience, patience: cfg.patience, check: cfg.successText || cfg.successUrl ? { text: cfg.successText, url: cfg.successUrl } : null,
     goalMetAt: null, verdict: null, steps: [], startedAt: new Date().toISOString() };
   let page, dialog = null, dialogSeen, frame = 0, lastPng = null, lastSee = null, finished = false;
+  let lastMethod = 'GET';
   const dialogSoon = () => new Promise((r) => { dialogSeen = r; });
 
   const adopt = (p) => {
     page = p;
+    p.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === p.mainFrame()) lastMethod = r.method(); });
     p.on('dialog', (d) => { dialog = d; dialogSeen?.(); });
     p.on('close', () => { const left = ctx.pages(); if (left.length) page = left.at(-1); });
   };
@@ -130,10 +138,12 @@ async function serve(cfg) {
   adopt(await ctx.newPage());
   let code = 0; // newer browsers throw on an empty error page, so note the status as it arrives
   page.on('response', (r) => { if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) code = r.status(); });
+  const opened = Date.now();
   try { await page.goto(cfg.url, { waitUntil: 'load', timeout: 45000 }); } catch (e) {
     if (code < 400) throw /ERR_CONNECTION_REFUSED/.test(e.message) ? new Error(`Nothing is running at ${cfg.url}. Start the app first.`) : e;
   }
   // A visit to a page that never arrived would blame the app for nothing.
+  const firstLoad = Date.now() - opened;
   if (code >= 400) {
     throw new Error([401, 403, 429].includes(code)
       ? `The site refused Grandma's browser (HTTP ${code}), so there is nothing to test. Many big sites turn away automated browsers. Don't try to get around it.`
@@ -147,9 +157,31 @@ async function serve(cfg) {
     await sleep(450);
   };
   // Aging eyes: soften the picture. 16px text survives, 12px gray does not.
+  // The teen skims: long blocks of text become scribbles in the picture they get.
+  const scribbles = () => page.evaluate((max) => {
+    const out = [], seen = new Set(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      let e = n.parentElement; if (!e || !n.data.trim()) continue;
+      while (e.parentElement && getComputedStyle(e).display.startsWith('inline')) e = e.parentElement;
+      if (seen.has(e)) continue; seen.add(e);
+      const own = [...e.childNodes].filter((c) => c.nodeType === 3 || (c.nodeType === 1 && getComputedStyle(c).display.startsWith('inline') && !c.matches('button,input,select')));
+      if (own.map((c) => c.textContent).join(' ').trim().split(/\s+/).length <= max) continue;
+      let bg = '#fff'; // hide the words in the page's own color, dark pages included
+      for (let p = e; p; p = p.parentElement) { const c = getComputedStyle(p).backgroundColor; if (!/^rgba\(.*, 0\)$|^transparent$/.test(c)) { bg = c; break; } }
+      const range = document.createRange();
+      for (const c of own) { range.selectNodeContents(c);
+        for (const r of range.getClientRects()) {
+          if (r.width < 4 || r.bottom < 0 || r.top > innerHeight) continue;
+          const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+          if (top && (e.contains(top) || top.contains(e))) out.push([...[r.left, r.top, r.width, r.height].map(Math.round), bg]);
+        } }
+    }
+    return out;
+  }, me.skims).catch(() => []);
   const blurred = async (png) => {
+    const lines = me.skims ? await scribbles() : [];
     await eyes.setViewportSize(view);
-    await eyes.setContent(`<body style="margin:0;overflow:hidden;background:#fff"><img style="width:${view.width}px;height:${view.height}px;filter:blur(${cfg.blur}px) contrast(.88)" src="data:image/png;base64,${png.toString('base64')}">`);
+    await eyes.setContent(`<body style="margin:0;overflow:hidden;background:#fff"><img style="width:${view.width}px;height:${view.height}px;filter:blur(${cfg.blur}px) contrast(${me.contrast})" src="data:image/png;base64,${png.toString('base64')}">${lines.map(([x, y, w, h, bg]) => `<i style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${/^[\w(),.% #/-]+$/.test(bg) ? bg : '#fff'}"><i style="position:absolute;inset:28% 0;background:#9a9daa;opacity:.6;border-radius:9px"></i></i>`).join('')}`);
     await eyes.evaluate(() => document.images[0].decode());
     return eyes.screenshot();
   };
@@ -196,6 +228,7 @@ async function serve(cfg) {
   run.title = (await page.title()) || new URL(cfg.url).host;
   await capture(); await goalMet(); save();
   let selectHandle = null, lastDeadTap = null;
+  if (me.slow && firstLoad > 2000) { run.firstLoadMs = firstLoad; run.patience = Math.max(1, run.patience - Math.min(20, Math.floor(firstLoad / 1000 - 1) * me.slow)); save(); }
 
   const finish = async (how) => {
     finished = true;
@@ -211,11 +244,13 @@ async function serve(cfg) {
     if (cmd === 'stop') { setTimeout(async () => { await browser.close(); process.exit(0); }, 50); return 'Closed.'; }
     if (finished) return 'The visit is over.';
     if (cmd === 'look') { await capture(); return seen(''); }
-    if (!thinks || thinks.trim().length < 3) throw new Error('Say what she is thinking: --thinks "..."');
+    if (!thinks || thinks.trim().length < 3) throw new Error('Say what you are thinking: --thinks "..."');
     if (dialog && !['ok', 'cancel', 'giveup', 'done'].includes(cmd)) throw new Error(`A box is in the way: "${dialog.message()}". Use ok or cancel first.`);
     const step = { n: run.steps.length + 1, cmd, thinks: thinks.trim(), before: frame };
     const before = lastPng;
-    let note = '', cost = COST[cmd] ?? 0, expectsChange = false;
+    let note = '', cost = me.cost?.[cmd] ?? COST[cmd] ?? 0, expectsChange = false;
+    const began = Date.now(); let loaded = 0; const onLoad = () => { loaded = Date.now() - began; };
+    const watched = page; watched.on('load', onLoad);
     const go = (p) => Promise.race([p, dialogSoon()]);
 
     if (cmd === 'tap' || cmd === 'squint') {
@@ -228,9 +263,11 @@ async function serve(cfg) {
         const p = path.join(dir, `squint-${String(step.n).padStart(2, '0')}.png`);
         await page.screenshot({ path: p, clip });
         step.target = await under(x, y);
-        note = `She leans in close. That part of the screen, sharp: ${p}`;
+        note = `${me.closer} That part of the screen, sharp: ${p}`;
       } else {
-        const amp = cfg.phone ? 5 : 3.5; // shaky hands
+        const far = me.stretch && outOfReach(x, y, view);
+        const amp = me.shake[cfg.phone ? 1 : 0] * (far ? 1.6 : 1); // nobody taps the exact middle
+        if (far) { step.stretch = true; cost += me.stretch; }
         const ax = Math.max(0, Math.min(view.width - 1, x + (rand() + rand() - 1) * amp * 1.6));
         const ay = Math.max(0, Math.min(view.height - 1, y + (rand() + rand() - 1) * amp * 1.6));
         const aimed = await under(x, y); step.target = await under(ax, ay);
@@ -246,8 +283,9 @@ async function serve(cfg) {
     } else if (cmd === 'type') {
       const f = await page.evaluate(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement;
         return { edit: !!e && (e.isContentEditable || /^(INPUT|TEXTAREA|IFRAME)$/.test(e.tagName)), secret: e?.type === 'password' }; });
+      if (me.typing) cost += Math.floor(args[0].length / me.typing);
       step.text = f.secret ? '•'.repeat(args[0].length) : args[0];
-      if (f.edit) await go(page.keyboard.type(args[0], { delay: 25 })); else { note = 'She types, but no letters appear anywhere.'; expectsChange = true; }
+      if (f.edit) await go(page.keyboard.type(args[0], { delay: 25 })); else { note = 'Typing does nothing: no letters appear anywhere.'; expectsChange = true; }
     } else if (cmd === 'enter') { expectsChange = true; await go(page.keyboard.press('Enter')); }
     else if (cmd === 'choose') {
       if (!selectHandle) throw new Error('No list is open.');
@@ -267,30 +305,38 @@ async function serve(cfg) {
     else if (cmd === 'ok' || cmd === 'cancel') {
       if (!dialog) throw new Error('There is no box to answer.');
       const d = dialog; dialog = null; step.text = d.message(); await (cmd === 'ok' ? d.accept() : d.dismiss());
-    } else if (cmd !== 'done' && cmd !== 'giveup') throw new Error(`Grandma doesn't know how to "${cmd}".`);
+    } else if (cmd !== 'done' && cmd !== 'giveup') throw new Error(`${me.name} doesn't know how to "${cmd}".`);
 
     if (cmd !== 'done' && cmd !== 'giveup' && cmd !== 'squint') { await settle(); await capture(); }
     if (dialog) { step.dialog = dialog.message(); step.changed = true; note = `A box pops up: "${dialog.message()}"${dialog.type() === 'alert' ? ' (answer with: ok)' : ' (answer with: ok or cancel)'}`; }
     else if (expectsChange) {
       step.changed = (await changedPixels(before, lastPng)) > 30;
       if (!step.changed) {
-        cost += NOTHING_HAPPENED; note ||= 'Nothing seems to happen.';
+        cost += me.nothing ?? NOTHING_HAPPENED; note ||= 'Nothing seems to happen.';
         const same = lastDeadTap && step.x !== undefined && Math.hypot(step.x - lastDeadTap.x, step.y - lastDeadTap.y) < 25;
         if (same) { cost += 5; note = 'Still nothing. Same spot, same result.'; }
         lastDeadTap = step.x !== undefined ? step : null;
       } else { lastDeadTap = null; note ||= 'The screen changed.'; }
     }
-    step.after = frame;
+    watched.off('load', onLoad);
+    if (me.slow && loaded > 2000) { step.loadMs = loaded; cost += Math.min(20, Math.floor(loaded / 1000 - 1) * me.slow); note += ` It took ${Math.round(loaded / 1000)} seconds.`; }
     run.patience = step.patience = Math.max(0, run.patience - cost);
     run.steps.push(step);
     await goalMet();
-    if (cmd === 'done') { await finish('done'); return 'She puts her glasses down. The visit is over.'; }
-    if (cmd === 'giveup') { await finish('giveup'); return 'She closes the lid and goes to make tea. The visit is over.'; }
-    if (run.patience <= 0 || run.steps.length >= MAX_STEPS) { await finish('patience'); return 'That was her last bit of patience. The visit is over.'; }
+    if (me.baby?.includes(step.n) && !['done', 'giveup'].includes(cmd) && !dialog && run.patience > 0) {
+      // Phones drop pages left in the background. Never reload a page that was the answer to a sent form: that would send it again.
+      if (lastMethod === 'GET') { await page.reload({ waitUntil: 'load', timeout: 20000 }).catch(() => {}); step.baby = 'reloaded'; } else step.baby = 'paused';
+      await settle(); await capture(); lastDeadTap = null; selectHandle = null;
+      note += step.baby === 'reloaded' ? ' Then the baby starts crying. When he picks the phone up again, the page has loaded afresh.' : ' Then the baby starts crying, and it takes him a while to get back.';
+    }
+    step.after = frame;
+    if (cmd === 'done') { await finish('done'); return `${me.done} The visit is over.`; }
+    if (cmd === 'giveup') { await finish('giveup'); return `${me.quit} The visit is over.`; }
+    if (run.patience <= 0 || run.steps.length >= MAX_STEPS) { await finish('patience'); return `${me.out} The visit is over.`; }
     save();
     return seen(note, cmd === 'squint');
   }
-  const seen = (note, skipSee) => [note, `Patience: ${run.patience}/${run.startPatience}`, skipSee ? '' : `What she sees now: ${lastSee}`].filter(Boolean).join('\n');
+  const seen = (note, skipSee) => [note, `Patience: ${run.patience}/${run.startPatience}`, skipSee ? '' : `What you see now: ${lastSee}`].filter(Boolean).join('\n');
 
   let queue = Promise.resolve(), idle;
   const nap = () => { clearTimeout(idle); idle = setTimeout(async () => { save(); await browser.close(); process.exit(0); }, 20 * 60e3); };
@@ -304,15 +350,15 @@ async function serve(cfg) {
     });
   });
   server.listen(0, '127.0.0.1', () => {
-    fs.writeFileSync(CURRENT, JSON.stringify({ port: server.address().port, token: cfg.token, name: cfg.name }), { mode: 0o600 });
+    fs.writeFileSync(currentFile(cfg.who), JSON.stringify({ port: server.address().port, token: cfg.token, name: cfg.name }), { mode: 0o600 });
     process.send?.({ ready: true, first: seen('') });
     process.disconnect?.();
   });
 }
 
-async function send(msg) {
+async function send(msg, who) {
   let cur;
-  try { cur = JSON.parse(fs.readFileSync(CURRENT, 'utf8')); } catch { die('No visit is running. Use start first.'); }
+  try { cur = JSON.parse(fs.readFileSync(currentFile(who), 'utf8')); } catch { die('No visit is running. Use start first.'); }
   let r;
   try { r = await (await fetch(`http://127.0.0.1:${cur.port}`, { method: 'POST', headers: { authorization: cur.token }, body: JSON.stringify(msg) })).json(); }
   catch { die('The visit is over (the browser is closed).'); }
@@ -329,9 +375,11 @@ function readFindings(file) {
 }
 
 async function main() {
-  const [cmd, ...rest] = process.argv.slice(2);
-  const { pos, opt } = parse(rest);
-  if (!cmd || cmd === 'help' || cmd === '--help') return console.log(HELP);
+  const { pos: words, opt } = parse(process.argv.slice(2).map((a) => (a === '--help' ? 'help' : a)));
+  const [cmd, ...pos] = words;
+  if (opt.as && !FAMILY[opt.as]) die(`Nobody called "${opt.as}". There's: ${Object.keys(FAMILY).join(', ')}`);
+  const who = opt.as || 'grandma', me = whoIs(who);
+  if (!cmd || cmd === 'help') return console.log(HELP);
   if (cmd === '__serve') {
     try { await serve(JSON.parse(process.env.GRANDMA_CFG)); }
     catch (e) { process.send ? process.send({ error: e.message }, () => process.exit(1)) : die(e.message); }
@@ -348,28 +396,28 @@ async function main() {
     const url = pos[0];
     if (!url || !opt.goal) die('Usage: start <url> --goal "what she wants to do"');
     let local; try { local = isLocal(url); } catch { die(`Not a web address: ${url}`); }
-    if (!local && !opt['allow-remote']) die(`${url} isn't on this computer. Grandma presses real buttons. If the owner is fine with that, add --allow-remote.`);
-    const patience = Number(opt.patience ?? 100);
+    if (!local && !opt['allow-remote']) die(`${url} isn't on this computer. ${me.name} presses real buttons. If the owner is fine with that, add --allow-remote.`);
+    const patience = Number(opt.patience ?? me.patience);
     if (!(patience > 0)) die('--patience must be a number above 0');
     fs.mkdirSync(ROOT, { recursive: true });
     fs.writeFileSync(path.join(ROOT, '.gitignore'), '*\n');
-    if (fs.existsSync(CURRENT)) { // politely close a visit that was left open
-      const cur = JSON.parse(fs.readFileSync(CURRENT, 'utf8'));
+    if (fs.existsSync(currentFile(who))) { // politely close a visit that was left open
+      const cur = JSON.parse(fs.readFileSync(currentFile(who), 'utf8'));
       await fetch(`http://127.0.0.1:${cur.port}`, { method: 'POST', headers: { authorization: cur.token }, body: '{"cmd":"stop"}' }).catch(() => {});
     }
     const name = `run-${Number((latestRun() || 'run-0').slice(4)) + 1}`;
     fs.mkdirSync(runDir(name));
-    const cfg = { url, name, goal: opt.goal, phone: opt.phone, watch: opt.watch, patience, blur: Number(opt.blur ?? 1.9), seed: Number(opt.seed ?? 77),
+    const cfg = { url, name, who, goal: opt.goal, phone: opt.phone || me.phone, watch: opt.watch, patience, blur: Number(opt.blur ?? me.blur), seed: Number(opt.seed ?? 77),
       successText: opt['success-text'], successUrl: opt['success-url'], storageState: opt['storage-state'], token: crypto.randomUUID() };
     const log = fs.openSync(path.join(runDir(name), 'browser.log'), 'w');
     const kid = spawn(process.execPath, [SELF, '__serve'], { detached: true, stdio: ['ignore', log, log, 'ipc'], env: { ...process.env, GRANDMA_CFG: JSON.stringify(cfg) } });
     const m = await new Promise((r) => { kid.on('message', r); kid.on('exit', () => r({ error: `The browser stopped. See ${path.join(runDir(name), 'browser.log')}` })); });
     if (m.error) { fs.rmSync(path.join(runDir(name)), { recursive: true }); die(m.error); }
     kid.unref();
-    return console.log(`Visit ${name} has started.\n${m.first}`);
+    return console.log(`${me.name}'s visit, ${name}, has started.\n${m.first}`);
   }
   if (cmd === 'verdict') {
-    const name = opt.run || latestRun(); if (!name) die('No visits yet.');
+    const name = opt.run || latestRun(who); if (!name) die('No visits yet.');
     if (!VERDICTS.includes(pos[0])) die(`Verdict is one of: ${VERDICTS.join(', ')}`);
     const run = readRun(name);
     if (!run.ending) die('The visit is still going.');
@@ -384,16 +432,27 @@ async function main() {
     return console.log(all.length ? all.map((l) => `- ${l.rule}\n  ${status(l)}.`).join('\n') : 'No lessons yet.');
   }
   if (cmd === 'learn') {
-    const name = opt.run || latestRun(); if (!name) die('No visits yet.');
+    const name = opt.run || latestRun(who); if (!name) die('No visits yet.');
     const run = readRun(name), before = opt.before ? readRun(opt.before) : null;
     if (!run.verdict) die('That visit has no verdict yet.');
     if (before && (before.goal !== run.goal || before.device !== run.device)) die(`${opt.before} was a different errand or screen, so it proves nothing about this one.`);
     const news = learn({ file: LESSONS, run, findings: readFindings(opt.findings), before });
     return console.log(news.length ? `${news.join('\n')}\nSaved in ${LESSONS}` : 'Nothing new to learn.');
   }
+  if (cmd === 'family') {
+    const names = (opt.runs || '').split(',').filter(Boolean), quotes = (opt.quotes || '').split(',').map(Number);
+    if (names.length < 2) die('Usage: family --runs run-1,run-2,run-3 [--quotes 3,2,5]');
+    const visits = names.map((n, i) => ({ run: readRun(n), quote: quotes[i] || null }));
+    const bad = visits.find((v) => !v.run.verdict); if (bad) die(`${bad.run.name} has no verdict yet.`);
+    if (new Set(visits.map((v) => v.run.goal)).size > 1) die('They were on different errands, so their grades can\'t be compared.');
+    const file = path.join(ROOT, `family-${names.join('-')}.png`.replace(/run-/g, ''));
+    await familyCard({ visits, file, launch });
+    return console.log(`${visits.map(({ run }) => `${whoIs(run.who).name}: ${scoreRun(run).grade} (${scoreRun(run).label})`).join('\n')}\nCard: ${file}`);
+  }
   if (cmd === 'badge') {
-    const name = opt.run || latestRun(); if (!name) die('No visits yet.');
+    const name = opt.run || latestRun(who); if (!name) die('No visits yet.');
     const run = readRun(name); if (!run.verdict) die('That visit has no verdict yet.');
+    if ((run.who ?? 'grandma') !== 'grandma') die("The badge is Grandma's. Use one of her visits.");
     const out = opt.out || 'grandma', url = out.split(path.sep).join('/');
     const b = makeBadge({ dir: runDir(name), run, out, replay: opt.replay });
     return console.log(`${b.says}\nSaved in ${out}: ${b.files.join(', ')}\nFor the top of the README:\n\n[![What Grandma thinks](${url}/badge.svg)](${url}/README.md)`);
@@ -403,7 +462,7 @@ async function main() {
     return console.log(teach(file) ? `${file} now points to GRANDMA.md.` : `${file} already points to GRANDMA.md.`);
   }
   if (cmd === 'report') {
-    const name = opt.run || latestRun(); if (!name) die('No visits yet.');
+    const name = opt.run || latestRun(who); if (!name) die('No visits yet.');
     const run = readRun(name);
     if (!run.ending) die('The visit is still going. She has to finish or give up first.');
     if (!run.verdict) die(`She says she's done, but nobody checked. Look at the last frame-*.jpg in ${runDir(name)}, then run: verdict made_it  (or: verdict thinks_so)`);
@@ -413,6 +472,6 @@ async function main() {
     const s = scoreRun(run);
     return console.log([`Grade: ${s.grade} (${s.label})`, `Steps: ${s.steps}, patience left: ${s.patience}%`, ...out].join('\n'));
   }
-  await send({ cmd, args: pos, thinks: opt.thinks });
+  await send({ cmd, args: pos, thinks: opt.thinks }, who);
 }
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === SELF) main().catch((e) => die(e.message));
