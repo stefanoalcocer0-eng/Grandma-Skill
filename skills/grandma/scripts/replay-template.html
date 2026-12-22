@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grandma's visit</title>
+<style>
+:root{--wall:#cfdcd2;--wall2:#c2d2c7;--ink:#2a1c33;--soft:#5b4b63;--card:#fff;--berry:#b3195b;--yarn:#e3a008;--sky:#2f6f8f}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:18px/1.5 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif;
+background:var(--wall) radial-gradient(circle at 12px 12px,var(--wall2) 3px,transparent 3.5px) 0 0/44px 44px}
+button{font:inherit;color:inherit}
+#wrap{width:100%;max-width:1280px;margin:0 auto;overflow:hidden;position:relative}
+#stage{width:1280px;height:720px;position:relative;transform-origin:0 0;overflow:hidden}
+#device{position:absolute;background:#fff;overflow:hidden;box-shadow:0 0 0 8px var(--ink),0 18px 0 -2px #2a1c3322}
+#shot{position:absolute;inset:0;transform-origin:0 0}#shot img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cursor{position:absolute;width:44px;z-index:3;left:0;top:0;filter:drop-shadow(0 3px 2px #0005)}
+#ring{position:absolute;width:60px;height:60px;margin:-30px;border-radius:50%;border:6px solid var(--berry);z-index:2}
+#pop{position:absolute;left:18%;right:18%;top:32%;background:#fff;border:4px solid var(--ink);border-radius:16px;padding:22px;z-index:2;font-size:22px;text-align:center}
+#head{position:absolute;left:44px;top:26px;right:44px;font-size:24px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bubble{position:absolute;background:#fff;border-radius:26px;padding:22px 26px;font-size:27px;line-height:1.32;font-weight:600}
+#bubble:after{content:"";position:absolute;left:62px;bottom:-22px;border:12px solid transparent;border-top-color:#fff;border-left-color:#fff}
+#did{position:absolute;font-size:20px;font-weight:700;color:var(--berry)}
+#gran{position:absolute}#gran svg{width:100%;display:block}
+#yarn{position:absolute;height:56px}#yarn svg{width:100%;height:100%;overflow:visible}#yarnlabel{position:absolute;font-size:18px;font-weight:700}
+.full{position:absolute;inset:0;display:flex;align-items:center;gap:56px;padding:0 90px;background:inherit;z-index:5}
+.full svg.g{width:340px;flex:none}.full h1{font-size:58px;line-height:1.08;margin:0 0 18px;letter-spacing:-.02em;text-wrap:balance}.full p{font-size:28px;margin:0;line-height:1.35}
+#intro,#outro{background:var(--wall) radial-gradient(circle at 12px 12px,var(--wall2) 3px,transparent 3.5px) 0 0/44px 44px}
+.grade{display:inline-grid;place-items:center;border-radius:50%;border:.07em solid;font-weight:900;line-height:1;width:1.65em;height:1.65em;transform:rotate(-8deg);background:#fff;flex:none}
+.A,.B{color:#17734a}.C,.D{color:#a35400}.F{color:var(--berry)}
+#bar{display:flex;gap:14px;align-items:center;padding:14px 20px;max-width:1280px;margin:auto}
+#play{background:var(--ink);color:#fff;border:0;border-radius:99px;padding:10px 26px;font-weight:700;min-height:48px;cursor:pointer;min-width:112px}
+#seek{flex:1;accent-color:var(--berry);height:32px;min-width:0}
+main{max-width:860px;margin:0 auto;padding:12px 20px 80px}
+.panel{background:#fff;border-radius:24px;padding:28px 32px;margin:20px 0}
+.panel h2{font-size:28px;line-height:1.2;margin:0 0 14px}
+.sum{display:flex;gap:28px;align-items:center}.sum .grade{font-size:64px}.sum h2{margin:0 0 6px}.sum p{margin:0;color:var(--soft)}
+.find{border-top:2px solid #e8e2ea;padding:20px 0}.find:first-of-type{border:0;padding-top:0}.find h3{margin:0 0 6px;font-size:21px;line-height:1.3}
+.find q{display:block;color:var(--soft);font-style:italic;margin:6px 0}.find p{margin:6px 0}.find code{background:#f2eef4;border-radius:6px;padding:2px 7px;font-size:16px;overflow-wrap:anywhere}
+.jump{background:none;border:0;color:var(--sky);text-decoration:underline;padding:8px 0;cursor:pointer;font-weight:700;text-align:left}
+ol{list-style:none;padding:0;margin:0}ol button{display:grid;grid-template-columns:2em 1fr;width:100%;gap:8px;text-align:left;border:0;background:none;padding:12px 8px;border-radius:12px;cursor:pointer}
+ol button:hover,ol button[aria-current=true]{background:#f2eef4}ol b{color:var(--berry)}ol small{font-size:16px;color:var(--soft);display:block}
+:focus-visible{outline:4px solid var(--sky);outline-offset:2px}
+.only #bar,.only main{display:none}.only,.only body{overflow:hidden}
+@media(max-width:600px){.panel{padding:22px 20px}.sum{align-items:flex-start;gap:18px}.sum .grade{font-size:44px}}
+</style></head><body>
+<div id="wrap"><div id="stage">
+<div id="head"></div><div id="device"><div id="shot"><img id="a" alt=""><img id="b" alt=""></div><div id="pop"></div><div id="ring"></div>
+<svg id="cursor" viewBox="0 0 24 32"><path d="M2 1v24l6-5 4 10 5-2-4-10h8z" fill="#fff" stroke="#2a1c33" stroke-width="2" stroke-linejoin="round"/></svg></div>
+<div id="bubble"></div><div id="did"></div><div id="gran"></div><div id="yarnlabel"></div>
+<div id="yarn"><svg><path id="thread" fill="none" stroke="#e3a008" stroke-width="5" stroke-linecap="round"/><g id="ball"><circle r="26" fill="#e3a008"/><path d="M-20-10Q0-26 20-10M-25 2Q0-16 25 2M-20 15Q0-4 20 15M-8-24Q-22 0-6 24M8-24Q22 0 8 24" fill="none" stroke="#a86f00" stroke-width="2.5"/></g></svg></div>
+<div id="intro" class="full"></div><div id="outro" class="full"></div>
+</div></div>
+<div id="bar"><button id="play">Play</button><input id="seek" type="range" min="0" step="10" aria-label="Position in the replay"></div>
+<main></main>
+<script>
+const D="__DATA__";
+const $=id=>document.getElementById(id),{run,score,findings,before,frames}=D,q=new URLSearchParams(location.search);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?2*t*t:1-(2-2*t)**2/2;
+// Grandma herself. Mood: 0 content, 1 puzzled, 2 had enough.
+const gran=(m,c='')=>`<svg class="${c}" viewBox="0 0 200 200" role="img" aria-label="Grandma"><circle cx="100" cy="24" r="21" fill="#e9e6ee"/><path d="M84 20q16-12 32 2M83 30q18-10 34 0" fill="none" stroke="#c3bccd" stroke-width="3"/>
+<path d="M30 200q2-46 70-46t70 46z" fill="#b3195b"/><path d="M72 158q28 26 56 0l-6 24q-22 14-44 0z" fill="#e3a008"/>
+<circle cx="100" cy="100" r="62" fill="#e9e6ee"/><ellipse cx="100" cy="108" rx="49" ry="51" fill="#f3c9a9"/><path d="M50 98q4-46 50-46t50 46q-18-26-50-26T50 98z" fill="#e9e6ee"/>
+<circle cx="66" cy="126" r="9" fill="#ec9f8f"/><circle cx="134" cy="126" r="9" fill="#ec9f8f"/>
+<circle cx="78" cy="106" r="19" fill="#fff" stroke="#2a1c33" stroke-width="4"/><circle cx="122" cy="106" r="19" fill="#fff" stroke="#2a1c33" stroke-width="4"/><path d="M97 104q3-4 6 0" fill="none" stroke="#2a1c33" stroke-width="4"/>
+${m==2?'<path d="M69 106h18M113 106h18" stroke="#2a1c33" stroke-width="5" stroke-linecap="round"/>':`<circle cx="${m?82:79}" cy="${m?103:107}" r="6" fill="#2a1c33"/><circle cx="${m?126:121}" cy="${m?103:107}" r="6" fill="#2a1c33"/>`}
+<path d="${['M66 80q10-7 22-1M112 79q12-6 22 1','M66 83q10-5 22-3M112 72q12-8 22 0','M66 76l22 8M112 84l22-8'][m]}" fill="none" stroke="#aaa2b6" stroke-width="5" stroke-linecap="round"/>
+<path d="${['M82 137q18 15 36 0','M86 141q8-6 14 0t14 0','M84 146q16-12 32 0'][m]}" fill="none" stroke="#8d3b46" stroke-width="5" stroke-linecap="round"/></svg>`;
+const moodOf=(p,s)=>p<.35?2:(p<.7||s?.changed===false||s?.cmd==='squint')?1:0;
+const endMood={made_it:0,made_it_unknowingly:1,thinks_so:0,gave_up:2}[score.verdict];
+const did=s=>({tap:s.slipped?'taps, and misses':'taps',squint:'leans in to read it',type:`types “${s.text}”`,enter:'presses Enter',scroll:`scrolls ${s.text}`,back:'goes back',wait:'waits',choose:`picks “${s.text}”`,ok:'presses OK',cancel:'presses Cancel',done:'is finished',giveup:'gives up'}[s.cmd])+(s.changed===false?'. Nothing happens.':'');
+const phone=run.device==='phone',W=run.view.width,H=run.view.height,k=phone?600/H:800/W,dw=W*k,dh=H*k,dx=phone?150:44,dy=phone?84:116;
+Object.assign($('device').style,{left:dx+'px',top:dy+'px',width:dw+'px',height:dh+'px',borderRadius:phone?'32px':'12px'});
+const rx=phone?540:890,rw=1280-rx-(phone?120:44);
+Object.assign($('gran').style,{left:rx+'px',bottom:'112px',width:phone?'210px':'170px'});
+Object.assign($('bubble').style,{left:rx+'px',width:rw+'px',bottom:phone?'350px':'312px'});
+Object.assign($('did').style,{left:rx+(phone?230:184)+'px',width:rw-(phone?230:184)+'px',bottom:'150px'});
+Object.assign($('yarn').style,{left:rx+'px',width:rw+'px',bottom:'24px'});Object.assign($('yarnlabel').style,{left:rx+'px',bottom:'82px'});
+$('head').innerHTML=`Goal: ${esc(run.goal)}`;
+const I=2400,O=4200;let t0=I;
+const T=run.steps.map(s=>{const read=clamp(s.thinks.length*46,1300,5200),d=read+(s.x!==undefined?1500:1000),o={s,t:t0,read,d};t0+=d;return o});
+const total=window.total=t0+O;
+$('intro').innerHTML=gran(0,'g')+`<div><h1>Grandma tries<br>${esc(run.title.slice(0,46))}</h1><p>“${esc(run.goal)}”</p></div>`;
+const facts=`${score.steps} steps · ${score.patience}% patience left`+(score.dead?` · ${score.dead} time${score.dead>1?'s':''} nothing happened`:'');
+$('outro').innerHTML=gran(endMood,'g')+`<div style="flex:1"><h1>${esc(score.label)}</h1><p>${facts}</p>${before?`<p style="margin-top:12px"><b>Last time: ${before.grade}. Now: ${score.grade}.</b></p>`:''}</div><div class="grade ${score.grade}" style="font-size:130px">${score.grade}</div>`;
+let cur=-2,m0=-1,shown=[];
+const img=(id,n)=>{if(shown[id]!==n){$(id).src=frames[n];shown[id]=n}};
+window.renderAt=t=>{
+  const intro=t<I,outro=t>=t0;$('intro').style.display=intro?'':'none';$('outro').style.display=outro?'':'none';
+  if(intro)return'i';if(outro)return'o';
+  let i=T.findIndex(o=>t<o.t+o.d);const o=T[i],s=o.s,p=t-o.t,start=run.startPatience,pb=(i?T[i-1].s.patience:start)/start,pa=s.patience/start;
+  const prev=T.slice(0,i).reverse().find(o=>o.s.x!==undefined)?.s||{x:W*.6,y:H*.75};
+  const act=o.read,on=p>act+350,mv=s.x!==undefined?ease(clamp((p-act*.35)/(act*.65))):0;
+  const cx=prev.x+((s.x??prev.x)-prev.x)*mv,cy=prev.y+((s.y??prev.y)-prev.y)*mv;
+  img('a',s.before);img('b',s.after);const fade=on?clamp((p-act-350)/150):0;$('b').style.opacity=fade;
+  let z=1;if(s.cmd==='squint')z=1+1.3*ease(clamp((p-act)/300))*(1-ease(clamp((p-o.d+250)/250)));
+  $('shot').style.transform=`translate(${s.x*k*(1-z)||0}px,${s.y*k*(1-z)||0}px) scale(${z})`;
+  $('cursor').style.transform=`translate(${cx*k-3}px,${cy*k-1}px)`;$('cursor').style.opacity=z>1?0:1;
+  const r=s.cmd==='tap'?(p-act)/450:-1;$('ring').style.opacity=r>0&&r<1?1-r:0;$('ring').style.transform=`translate(${cx*k}px,${cy*k}px) scale(${.3+.9*clamp(r)})`;
+  const box=s.dialog&&on?s.dialog:(s.cmd==='ok'||s.cmd==='cancel')&&!on?s.text:'';$('pop').style.display=box?'':'none';if(box)$('pop').textContent=box;
+  if(cur!==i){$('bubble').textContent=s.thinks;$('bubble').style.fontSize=s.thinks.length>150?'22px':s.thinks.length>95?'25px':'';$('did').textContent=did(s);cur=i}
+  $('did').style.opacity=p>act?1:0;
+  const pat=on?pb+(pa-pb)*fade:pb,m=moodOf(pat,on?s:null);if(m!==m0){$('gran').innerHTML=gran(m);m0=m}
+  $('yarnlabel').textContent=`Patience ${Math.round(pat*100)}%`;const X=(rw-30)*pat,sc=.45+.55*pat;
+  $('ball').setAttribute('transform',`translate(${X+4} 28) scale(${sc}) rotate(${X*2})`);
+  let path='M0 40';for(let x=0;x<X;x+=20)path+=`q5 ${x%40?8:-8} 10 0t10 0`;$('thread').setAttribute('d',X>20?path:'');
+  return[i,cx|0,cy|0,r>0&&r<1?r:0,fade,z,pat,p>act].join();
+};
+window.ready=Promise.all(Object.values(frames).map(s=>{const i=new Image();i.src=s;return i.decode()}));
+document.title=`Grandma tries ${run.title}: ${score.grade}`;
+const fit=()=>{const s=Math.min(1,innerWidth/1280);$('stage').style.transform=`scale(${s})`;$('wrap').style.height=720*s+'px'};addEventListener('resize',fit);fit();
+let time=0,playing=false,last=0;
+const paint=()=>{renderAt(time);$('seek').value=time;const i=T.findLastIndex(o=>time>=o.t&&time<t0);document.querySelectorAll('ol button').forEach((b,j)=>b.setAttribute('aria-current',j===i))};
+const setPlay=v=>{playing=v;$('play').textContent=v?'Pause':time>=total?'Again':'Play';last=performance.now();if(v)requestAnimationFrame(loop)};
+const loop=n=>{if(!playing)return;time=Math.min(total,time+n-last);last=n;paint();if(time>=total){window.finished=true;setPlay(false)}else requestAnimationFrame(loop)};
+const jump=n=>{setPlay(false);time=T[clamp(n-1,0,T.length-1)].t+10;paint();scrollTo({top:0})};
+if(q.has('card')){document.documentElement.className='only';const top=findings[0],s=run.steps[(D.quote||top?.step||0)-1]||run.steps.filter(s=>s.changed===false)[0]||run.steps.at(-1);
+  document.body.innerHTML=`<div class="full" style="padding:0 70px;gap:44px">${gran(endMood,'g')}<div style="flex:1"><p style="font-weight:700;margin-bottom:10px">Grandma tried ${esc(run.title.slice(0,40))}</p><h1 style="font-size:52px">${esc(score.label)}</h1><p style="font-style:italic">“${esc(s?.thinks||'')}”</p><p style="margin-top:18px;font-size:23px">${facts}</p></div><div class="grade ${score.grade}" style="font-size:112px">${score.grade}</div></div>`;
+}else{
+  if(q.has('video')){document.documentElement.className='only'}
+  $('seek').max=total;$('play').onclick=()=>{if(time>=total)time=0;setPlay(!playing)};$('seek').oninput=e=>{setPlay(false);time=+e.target.value;paint()};
+  document.querySelector('main').innerHTML=`<section class="panel sum"><div class="grade ${score.grade}">${score.grade}</div><div><h2>${esc(score.label)}</h2><p>${facts}</p>${before?`<p><b>Last time: ${before.grade}, ${before.steps} steps, ${before.patience}% patience. Now: ${score.grade}, ${score.steps} steps, ${score.patience}%.</b></p>`:''}</div></section>
+  ${findings.length?`<section class="panel"><h2>What tripped her up</h2>${findings.map(f=>{const s=run.steps[f.step-1];return`<div class="find"><h3>${esc(f.title)}</h3>${s?`<q>${esc(s.thinks)}</q>`:''}<p>${esc(f.why)}</p>${f.where?`<p>Where: <code>${esc(f.where)}</code></p>`:''}<p><b>Fix:</b> ${esc(f.fix)}</p>${s?`<button class="jump" data-n="${f.step}">Watch step ${f.step}</button>`:''}</div>`}).join('')}</section>`:''}
+  <section class="panel"><h2>Every step</h2><ol>${run.steps.map(s=>`<li><button data-n="${s.n}"><b>${s.n}</b><span>${esc(s.thinks)}<small>She ${esc(did(s))}</small></span></button></li>`).join('')}</ol></section>`;
+  document.querySelector('main').onclick=e=>{const b=e.target.closest('[data-n]');if(b)jump(+b.dataset.n)};
+  paint();if(q.has('play'))window.ready.then(()=>setPlay(true));
+}
+</script></body></html>

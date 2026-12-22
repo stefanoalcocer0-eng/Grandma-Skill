@@ -1,0 +1,10 @@
+{
+  "name": "grandma",
+  "version": "1.0.0",
+  "description": "Grandma tries to use your app, in a real browser, with blurry eyes and shaky hands. You get a video, a grade and the fixes.",
+  "homepage": "https://github.com/stefanoalcocer0-eng/Grandma-Skill",
+  "repository": "https://github.com/stefanoalcocer0-eng/Grandma-Skill",
+  "license": "MIT",
+  "author": { "name": "stefanoalcocer0-eng" },
+  "keywords": ["usability", "ux", "testing", "browser", "accessibility"]
+}

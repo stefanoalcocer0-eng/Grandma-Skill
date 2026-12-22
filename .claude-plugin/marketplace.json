@@ -1,0 +1,6 @@
+{
+  "name": "grandma-skill",
+  "description": "Grandma tries to use your app.",
+  "owner": { "name": "stefanoalcocer0-eng" },
+  "plugins": [{ "name": "grandma", "source": "./", "description": "Grandma tries to use your app. You get a video, a grade and the fixes." }]
+}
