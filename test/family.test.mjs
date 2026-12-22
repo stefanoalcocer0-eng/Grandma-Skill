@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { launch } from '../skills/grandma/scripts/grandma.mjs';
 import { outOfReach } from '../skills/grandma/scripts/family.mjs';
 
 const CLI = fileURLToPath(new URL('../skills/grandma/scripts/grandma.mjs', import.meta.url));
@@ -42,8 +43,7 @@ describe('the family', { concurrency: 3 }, () => {
   test('the teen sees scribbles where long text is, until they read it', async () => {
     const { g, url, dir } = home();
     await g('start', url, '--goal', 'x', '--as', 'teen');
-    const { chromium } = (await import('../skills/grandma/scripts/grandma.mjs')).loadPlaywright();
-    const b = await chromium.launch(), p = await b.newPage();
+    const b = await launch(), p = await b.newPage();
     // dark pixels inside the paragraph: letters have them, scribbles don't
     const dark = (f) => p.evaluate(async (s) => { const i = new Image(); i.src = s; await i.decode(); const c = new OffscreenCanvas(i.width, i.height).getContext('2d'); c.drawImage(i, 0, 0);
       const d = c.getImageData(30, 85, 300, 100).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] < 90) n++; return n; }, 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'));
@@ -72,8 +72,7 @@ describe('the family', { concurrency: 3 }, () => {
     const r = await g('family', '--runs', 'run-1,run-2,run-3');
     assert.equal(r.code, 0, r.out); assert.match(r.out, /Grandma: F.*\nThe teen: F \(They left\)\nDad: F/);
     assert.ok(fs.statSync(path.join(dir, 'family-1-2-3.png')).size > 10000);
-    const { chromium } = (await import('../skills/grandma/scripts/grandma.mjs')).loadPlaywright();
-    const b = await chromium.launch(), p = await b.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message));
+    const b = await launch(), p = await b.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message));
     await Promise.all([2, 3].map((n) => g('report', '--run', `run-${n}`, '--no-video')));
     for (const [n, name] of [[2, 'The teen'], [3, 'Dad']]) { // everyone's replay plays from start to end
       await p.goto(pathToFileURL(path.join(dir, `run-${n}/replay.html`)).href);
